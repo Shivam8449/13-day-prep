@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Hoisting & Closures Playground</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f4f4f4;
+    }
+
+    h2 {
+      margin-top: 30px;
+    }
+
+    .section {
+      background: #fff;
+      border: 1px solid #ccc;
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 6px;
+    }
+
+    button {
+      margin: 5px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+
+    #consoleOutput {
+      background: #111;
+      color: #0f0;
+      padding: 10px;
+      min-height: 80px;
+      font-family: monospace;
+      border-radius: 4px;
+      white-space: pre-wrap;
+    }
+
+    .button-row {
+      margin-top: 10px;
+    }
+
+    .counter-display {
+      font-size: 20px;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Hoisting, TDZ & Closures Visualizer</h1>
+
+  <!-- Part 1: Hoisting -->
+  <div class="section">
+    <h2>Part 1: Hoisting Experiment</h2>
+    <button onclick="runHoistingTest()">Test Hoisting</button>
+    <div id="consoleOutput"></div>
+  </div>
+
+  <!-- Part 2: Closure Loop -->
+  <div class="section">
+    <h2>Part 2: Closure Loop ("Buggy" Buttons)</h2>
+
+    <strong>Buggy (var)</strong>
+    <div id="buggyButtons" class="button-row"></div>
+
+    <strong>Fixed (Closure)</strong>
+    <div id="fixedButtons" class="button-row"></div>
+  </div>
+
+  <!-- Part 3: Private Counter -->
+  <div class="section">
+    <h2>Part 3: Private Counter (Closure)</h2>
+    <div class="counter-display" id="counterValue">Value: 0</div>
+    <button id="incBtn">+</button>
+    <button id="decBtn">-</button>
+  </div>
+
+  <!-- Extra: Block Scope Visualizer -->
+  <div class="section">
+    <h2>Block Scope Visualizer</h2>
+    <button onclick="runBlockScopeTest()">Test Block Scope</button>
+    <div id="blockScopeOutput"></div>
+  </div>
+
+  <!-- Extra: Execution Timer -->
+  <div class="section">
+    <h2>Execution Timer (Closure)</h2>
+    <button id="timerBtn">Show Seconds Since Load</button>
+  </div>
+
+<script>
+/* ============================
+   Part 1: Hoisting + TDZ
+============================ */
+function runHoistingTest() {
+  const output = document.getElementById("consoleOutput");
+  output.textContent = "";
+
+  function log(msg) {
+    output.textContent += msg + "\n";
+  }
+
+  try {
+    log("var before declaration: " + hoistedVar);
+  } catch (e) {
+    log("var error: " + e.message);
+  }
+
+  try {
+    log("let before declaration: " + hoistedLet);
+  } catch (e) {
+    log("let error (TDZ): " + e.message);
+  }
+
+  try {
+    log("const before declaration: " + hoistedConst);
+  } catch (e) {
+    log("const error (TDZ): " + e.message);
+  }
+
+  var hoistedVar = "I am var";
+  let hoistedLet = "I am let";
+  const hoistedConst = "I am const";
+
+  log("\nAfter declarations:");
+  log("var: " + hoistedVar);
+  log("let: " + hoistedLet);
+  log("const: " + hoistedConst);
+}
+
+/* ============================
+   Part 2: Closure Loop
+============================ */
+(function createButtons() {
+  const buggyContainer = document.getElementById("buggyButtons");
+  const fixedContainer = document.getElementById("fixedButtons");
+
+  // Buggy version using var
+  for (var i = 1; i <= 5; i++) {
+    const btn = document.createElement("button");
+    btn.textContent = "Button " + i;
+    btn.addEventListener("click", function () {
+      alert("Buggy Button: " + i); // i will be 6
+    });
+    buggyContainer.appendChild(btn);
+  }
+
+  // Fixed version using closure (IIFE)
+  for (var j = 1; j <= 5; j++) {
+    (function (capturedNumber) {
+      const btn = document.createElement("button");
+      btn.textContent = "Button " + capturedNumber;
+      btn.addEventListener("click", function () {
+        alert("Fixed Button: " + capturedNumber);
+      });
+      fixedContainer.appendChild(btn);
+    })(j);
+  }
+})();
+
+/* ============================
+   Part 3: Private Counter
+============================ */
+function createCounter() {
+  let count = 0; // private state
+
+  return {
+    increment() {
+      count++;
+      return count;
+    },
+    decrement() {
+      count--;
+      return count;
+    },
+    getValue() {
+      return count;
+    }
+  };
+}
+
+const counter = createCounter();
+const counterDisplay = document.getElementById("counterValue");
+
+document.getElementById("incBtn").addEventListener("click", () => {
+  counter.increment();
+  counterDisplay.textContent = "Value: " + counter.getValue();
+});
+
+document.getElementById("decBtn").addEventListener("click", () => {
+  counter.decrement();
+  counterDisplay.textContent = "Value: " + counter.getValue();
+});
+
+/* ============================
+   Extra: Block Scope Visualizer
+============================ */
+function runBlockScopeTest() {
+  const output = document.getElementById("blockScopeOutput");
+  output.textContent = "";
+
+  function log(msg) {
+    output.textContent += msg + "\n";
+  }
+
+  try {
+    {
+      let insideBlock = "I exist only in this block";
+      log("Inside block: " + insideBlock);
+    }
+
+    log("Outside block: " + insideBlock);
+  } catch (e) {
+    log("Error outside block: " + e.message);
+  }
+}
+
+/* ============================
+   Extra: Execution Timer
+============================ */
+const createTimer = (function () {
+  const startTime = Date.now(); // captured by closure
+
+  return function () {
+    const now = Date.now();
+    const seconds = Math.floor((now - startTime) / 1000);
+    alert("Seconds since page load: " + seconds);
+  };
+})();
+
+document.getElementById("timerBtn").addEventListener("click", createTimer);
+</script>
+
+</body>
+</html>
